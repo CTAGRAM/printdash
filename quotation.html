@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quotation Editor</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #e9e9e9;
+    font-family: "Times New Roman", Times, serif;
+    padding: 20px 10px 60px;
+  }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar {
+    max-width: 794px;
+    margin: 0 auto 16px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .toolbar button {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #fff;
+  }
+  .btn-print { background: #1a5fb4; }
+  .btn-add   { background: #26734d; }
+  .btn-reset { background: #777; }
+  .toolbar button:hover { opacity: 0.88; }
+
+  .hint {
+    max-width: 794px;
+    margin: 0 auto 14px;
+    text-align: center;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12.5px;
+    color: #555;
+  }
+
+  /* ---------- A4 Page ---------- */
+  .page {
+    width: 794px;              /* A4 @ 96dpi */
+    min-height: 1123px;
+    margin: 0 auto;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+    padding: 210px 55px 60px;  /* large top gap for a pre-printed letterhead */
+    color: #000;
+  }
+
+  [contenteditable="true"] {
+    outline: none;
+    transition: background 0.15s;
+    min-width: 10px;
+  }
+  [contenteditable="true"]:hover  { background: #fff8d6; }
+  [contenteditable="true"]:focus  { background: #fff2ab; }
+
+  /* ---------- Document content ---------- */
+  .doc-title {
+    text-align: center;
+    font-size: 26px;
+    font-weight: bold;
+    text-decoration: underline;
+    letter-spacing: 1px;
+    margin-bottom: 42px;
+  }
+  .to-line { font-size: 20px; margin-bottom: 18px; }
+  .addressee {
+    font-size: 20px;
+    margin-left: 55px;
+    line-height: 2.1;
+    margin-bottom: 16px;
+  }
+  .subject { font-size: 20px; margin-bottom: 30px; }
+
+  table.quote {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 20px;
+  }
+  table.quote th,
+  table.quote td {
+    border: 1.5px solid #000;
+    padding: 12px 10px;
+    vertical-align: middle;
+  }
+  table.quote th { font-weight: bold; text-align: center; }
+
+  .col-sl   { width: 10%; }
+  .col-name { width: 50%; }
+  .col-unit { width: 14%; }
+  .col-qty  { width: 10%; }
+  .col-rate { width: 16%; }
+
+  td.center { text-align: center; }
+  td.right  { text-align: right; }
+
+  .sl-cell { white-space: nowrap; }
+  .rowdel {
+    margin-left: 8px;
+    border: none;
+    background: #e74c3c;
+    color: #fff;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    font-family: Arial, sans-serif;
+    vertical-align: middle;
+  }
+  .rowdel:hover { background: #c0392b; }
+
+  .freight-label { text-align: right; padding-right: 14px; }
+  .gst-row td {
+    font-weight: bold;
+    text-align: right;
+    font-size: 21px;
+    padding: 14px 12px;
+  }
+
+  /* ---------- Print ---------- */
+  @media print {
+    body { background: #fff; padding: 0; }
+    .toolbar, .hint, .no-print { display: none !important; }
+    .page {
+      width: 100%;
+      min-height: auto;
+      box-shadow: none;
+      margin: 0;
+      padding: 160px 40px 40px;
+    }
+    [contenteditable="true"]:hover,
+    [contenteditable="true"]:focus { background: transparent; }
+  }
+  @page { size: A4; margin: 12mm; }
+
+  /* small screens: scale page down */
+  @media (max-width: 830px) {
+    .page { width: 100%; padding: 120px 20px 40px; }
+    .doc-title { font-size: 22px; }
+    .to-line, .addressee, .subject, table.quote { font-size: 16px; }
+    .gst-row td { font-size: 17px; }
+    .addressee { margin-left: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button class="btn-print" id="btnPrint">🖨️ Print / Save as PDF</button>
+  <button class="btn-add" id="btnAdd">➕ Add Item</button>
+  <button class="btn-reset" id="btnReset">↺ Reset</button>
+</div>
+<div class="hint">Click any text to edit. Use ➕ Add Item to add a row, and the red ✕ to delete a row. Highlighted areas are editable.</div>
+
+<div class="page" id="page">
+
+  <div class="doc-title" contenteditable="true">QUOTATION</div>
+
+  <div class="to-line" contenteditable="true">To,</div>
+
+  <div class="addressee">
+    <div contenteditable="true">The Electric Superintending Engineer,</div>
+    <div contenteditable="true">Electric Supply Circle, Bhagalpur</div>
+  </div>
+
+  <div class="subject" contenteditable="true">Sub.: As per your notice no. 20, dated 27.06.2026 we are submitting quotation</div>
+
+  <table class="quote">
+    <thead>
+      <tr>
+        <th class="col-sl"   contenteditable="true">S.<br>No.</th>
+        <th class="col-name" contenteditable="true">Name of Materials</th>
+        <th class="col-unit" contenteditable="true">Unit</th>
+        <th class="col-qty"  contenteditable="true">Quantity</th>
+        <th class="col-rate" contenteditable="true">Rate</th>
+      </tr>
+    </thead>
+    <tbody id="items">
+      <tr class="item">
+        <td class="center sl-cell"><span class="sl-no" contenteditable="true">1</span><button class="rowdel no-print" title="Delete row">✕</button></td>
+        <td contenteditable="true">11kV Polymer Pin Insulator</td>
+        <td class="center" contenteditable="true">Nos</td>
+        <td class="center" contenteditable="true">500</td>
+        <td class="right"  contenteditable="true">211.00</td>
+      </tr>
+      <tr class="item">
+        <td class="center sl-cell"><span class="sl-no" contenteditable="true">2</span><button class="rowdel no-print" title="Delete row">✕</button></td>
+        <td contenteditable="true">A4 Size Paper 80 GSM</td>
+        <td class="center" contenteditable="true">Packet</td>
+        <td class="center" contenteditable="true">60</td>
+        <td class="right"  contenteditable="true">360.00</td>
+      </tr>
+      <tr class="item">
+        <td class="center sl-cell"><span class="sl-no" contenteditable="true">3</span><button class="rowdel no-print" title="Delete row">✕</button></td>
+        <td contenteditable="true">Revolving Computer Chair (Brand)</td>
+        <td class="center" contenteditable="true">Nos</td>
+        <td class="center" contenteditable="true">3</td>
+        <td class="right"  contenteditable="true">7300.00</td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="2" class="freight-label" contenteditable="true">Freight on material</td>
+        <td class="center" contenteditable="true">-</td>
+        <td class="center" contenteditable="true">-</td>
+        <td class="right"  contenteditable="true"></td>
+      </tr>
+      <tr class="gst-row">
+        <td colspan="5" contenteditable="true">GST @18% will be extra charge</td>
+      </tr>
+    </tfoot>
+  </table>
+
+</div>
+
+<script>
+  function renumber() {
+    document.querySelectorAll('#items .item .sl-no').forEach((el, i) => { el.textContent = i + 1; });
+  }
+  function addItem() {
+    const tbody = document.getElementById('items');
+    const tr = document.createElement('tr');
+    tr.className = 'item';
+    tr.innerHTML =
+      '<td class="center sl-cell"><span class="sl-no" contenteditable="true"></span>' +
+      '<button class="rowdel no-print" title="Delete row">✕</button></td>' +
+      '<td contenteditable="true">New item</td>' +
+      '<td class="center" contenteditable="true">Nos</td>' +
+      '<td class="center" contenteditable="true">1</td>' +
+      '<td class="right" contenteditable="true">0.00</td>';
+    tbody.appendChild(tr);
+    renumber();
+    tr.querySelector('td:nth-child(2)').focus();
+  }
+  function delItem(btn) {
+    if (document.querySelectorAll('#items .item').length <= 1) { alert('At least one item is required.'); return; }
+    btn.closest('tr').remove();
+    renumber();
+  }
+
+  document.getElementById('btnPrint').addEventListener('click', function () {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    window.print();
+  });
+  document.getElementById('btnAdd').addEventListener('click', addItem);
+  document.getElementById('btnReset').addEventListener('click', function () { location.reload(); });
+  document.getElementById('items').addEventListener('click', function (e) {
+    if (e.target.classList.contains('rowdel')) delItem(e.target);
+  });
+
+  // Exposed so a host page (PrintDash) can drive the editor if embedded.
+  window.__quotation = { addItem: addItem };
+</script>
+
+</body>
+</html>
